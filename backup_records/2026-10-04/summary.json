@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-04",
+  "timezone": "Asia/Seoul",
+  "repository": "yunseo326/yunseo326.github.io",
+  "branch": "backup/2026-10-04",
+  "parent_commit": "0d6703b196c99635bd8906c8f15ae1c97a6f8311",
+  "original_remote_main": "0d6703b196c99635bd8906c8f15ae1c97a6f8311",
+  "selected_file_count": 4,
+  "selected_bytes": 185407,
+  "new_or_changed_files": 3,
+  "source_projects": [
+    "yunseo326.github.io"
+  ],
+  "sanitized_files": [],
+  "excluded_reason_counts": {
+    "git_metadata": 1
+  },
+  "restore_notes": "Static portfolio: index.html, styles.css, assets/, README.md. This backup contains local uncommitted redesign changes. Inspect locally after recovery; merging or deploying to main is a separate action.",
+  "security_scan": {
+    "repo": "yunseo326.github.io",
+    "text_files": 3,
+    "bytes_scanned": 16190,
+    "binary_not_secret_text_scanned": [
+      "assets/hero-seoul-workspace.webp"
+    ],
+    "finding_count": 0
+  },
+  "reviewed_noncredential_hash_findings": [],
+  "unresolved_findings": [],
+  "source_programs_executed": false,
+  "local_unpushed_history_uploaded": false,
+  "python_parse_errors": [],
+  "new_metadata_files": 4,
+  "deleted_from_backup_tree_only": []
+}

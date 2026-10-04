@@ -1,0 +1,42 @@
+[
+  {
+    "project": "yunseo326.github.io",
+    "path": "README.md",
+    "remote_path": "README.md",
+    "source_sha256": "a5bbe1f74e8d0c0994c06a8e983ccb7d62a42c151663d6af82c4f705747d3e90",
+    "sha256": "a5bbe1f74e8d0c0994c06a8e983ccb7d62a42c151663d6af82c4f705747d3e90",
+    "git_blob": "4d3350ffd8da882479be6dfa53b4714d58afbe48",
+    "upload_size": 1776,
+    "sanitized": []
+  },
+  {
+    "project": "yunseo326.github.io",
+    "path": "index.html",
+    "remote_path": "index.html",
+    "source_sha256": "377d956cbc4910f93216addb00bd2d6da6f78dfeb647906d708d72af37e5c16c",
+    "sha256": "377d956cbc4910f93216addb00bd2d6da6f78dfeb647906d708d72af37e5c16c",
+    "git_blob": "6d6b8c8c665d45fd65a043a32ad383b181f53563",
+    "upload_size": 5651,
+    "sanitized": []
+  },
+  {
+    "project": "yunseo326.github.io",
+    "path": "styles.css",
+    "remote_path": "styles.css",
+    "source_sha256": "761d705b7e9c3d1a1e8a0a0e405f3731b42fce10a746e2fa49732de1c7650819",
+    "sha256": "761d705b7e9c3d1a1e8a0a0e405f3731b42fce10a746e2fa49732de1c7650819",
+    "git_blob": "b8eb4e2f998e6548a465fa5131d7fb103c991b27",
+    "upload_size": 8760,
+    "sanitized": []
+  },
+  {
+    "project": "yunseo326.github.io",
+    "path": "assets/hero-seoul-workspace.webp",
+    "remote_path": "assets/hero-seoul-workspace.webp",
+    "source_sha256": "c875e40d4d38b8ca831f109905c53779ffe847e07c1f1761b43523107a5556cf",
+    "sha256": "c875e40d4d38b8ca831f109905c53779ffe847e07c1f1761b43523107a5556cf",
+    "git_blob": "2580144be47ee5d759cc0190e480da62c7a42dec",
+    "upload_size": 169220,
+    "sanitized": []
+  }
+]
