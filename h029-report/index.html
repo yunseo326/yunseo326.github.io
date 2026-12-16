@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="H-029 VIX 단계별 TQQQ 레버리지 전략의 매매 규칙과 검증 기록">
+<title>H-029 VIX Tiered Leverage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: yunseo326.github.io 랜딩과 같은 단일 다크 톤. 한 칼럼 리포트, 국면별 비중은 가로 누적 막대 */
+:root {
+  color-scheme: dark;
+  --night: #140d0b;
+  --panel: #1d1310;
+  --ink: #fffaf4;
+  --ink-soft: rgba(255, 250, 244, .72);
+  --ink-faint: rgba(255, 250, 244, .48);
+  --warm: #ffc38d;
+  --line: rgba(255, 229, 207, .17);
+  --pass: #9fd8a8;
+  --fail: #ff9a8a;
+  --c-lev: #ffc38d;
+  --c-gld: #e3b44f;
+  --c-tlt: #8fb7e0;
+  --c-shy: #8a7c72;
+  --sans: "Noto Sans KR", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: "Noto Serif KR", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: var(--ink); font-family: var(--sans); line-height: 1.7;
+  background: radial-gradient(circle at 88% 4%, rgba(201,104,48,.14), transparent 28rem), var(--night);
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  width: min(980px, 100%); margin: 0 auto;
+  padding-block: clamp(48px, 8vw, 96px) 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.kicker { margin: 0 0 12px; color: var(--warm); font-size: .76rem; letter-spacing: .16em; text-transform: uppercase; }
+h1 {
+  margin: 0; font-family: var(--serif); font-size: clamp(2.4rem, 6vw, 4.2rem);
+  line-height: 1.02; letter-spacing: -.03em; text-wrap: balance;
+}
+h1 .accent { color: var(--warm); }
+.lead { max-width: 62ch; margin: 22px 0 0; color: var(--ink-soft); font-size: 1.05rem; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: 999px;
+  font-size: .74rem; letter-spacing: .06em; color: var(--ink-soft);
+}
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); }
+.chip.pass::before { background: var(--pass); }
+.chip.fail { border-color: rgba(255,154,138,.45); color: var(--fail); }
+.chip.fail::before { background: var(--fail); }
+
+section { margin-top: clamp(56px, 8vw, 88px); }
+.head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+h2 { margin: 0; font-family: var(--serif); font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -.02em; }
+.head small { color: var(--ink-faint); font-size: .76rem; letter-spacing: .1em; text-transform: uppercase; }
+p { margin: 0; }
+.muted { color: var(--ink-soft); }
+code, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+code { font-size: .86em; color: var(--warm); }
+
+/* 입력 지표 */
+.inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.inputs div { background: var(--night); padding: 16px 18px; min-width: 0; }
+.inputs dt { font-family: var(--mono); font-size: .82rem; color: var(--warm); }
+.inputs dd { margin: 4px 0 0; color: var(--ink-soft); font-size: .9rem; line-height: 1.55; }
+
+/* 판단 순서 */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.step { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 18px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.step:last-child { border-bottom: 0; }
+.step-no { font-family: var(--mono); color: var(--warm); font-size: .84rem; padding-top: 4px; }
+.step h3 { margin: 0 0 6px; font-size: 1.15rem; }
+.cond { margin: 0 0 16px; color: var(--ink-soft); font-size: .93rem; }
+.cond b { color: var(--ink); font-weight: 500; }
+.alloc { display: grid; gap: 12px; }
+.row { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr); gap: 14px; align-items: center; }
+.row-label { font-size: .84rem; color: var(--ink-soft); }
+.bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.04); }
+.seg { display: flex; align-items: center; padding: 0 8px; font-family: var(--mono); font-size: .7rem; color: #1a110d; white-space: nowrap; overflow: hidden; }
+.seg.lev { background: var(--c-lev); }
+.seg.gld { background: var(--c-gld); }
+.seg.tlt { background: var(--c-tlt); }
+.seg.shy { background: var(--c-shy); color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 8px; font-size: .78rem; color: var(--ink-soft); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.note { margin-top: 18px; padding: 14px 16px; border-left: 2px solid var(--warm); background: var(--panel); color: var(--ink-soft); font-size: .88rem; }
+
+/* 성과 표 */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 520px; }
+th, td { padding: 12px 14px; text-align: right; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--ink-faint); font-weight: 500; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; }
+td.num { font-family: var(--mono); }
+td .ok { color: var(--pass); }
+td .ng { color: var(--fail); }
+td.gate { color: var(--ink-faint); font-family: var(--mono); font-size: .82rem; }
+
+/* 기록 */
+.log { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
+.log li { position: relative; padding: 0 0 26px 26px; }
+.log li::before { content: ""; position: absolute; left: -5px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--night); border: 1.5px solid var(--warm); }
+.log li.bad::before { border-color: var(--fail); }
+.log time { display: block; font-family: var(--mono); font-size: .76rem; color: var(--ink-faint); }
+.log strong { display: block; margin: 2px 0 4px; font-weight: 500; }
+.log p { color: var(--ink-soft); font-size: .92rem; max-width: 66ch; }
+
+footer { margin-top: 72px; padding-top: 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  color: var(--ink-faint); font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; }
+
+@media (max-width: 560px) {
+  .row { grid-template-columns: 1fr; gap: 6px; }
+  .step { grid-template-columns: 1fr; gap: 6px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">Quant v3 · Hypothesis H-029 · Leveraged ETF / Swing</p>
+    <h1>VIX 단계별 <span class="accent">레버리지</span> 엔진</h1>
+    <p class="lead">VIX 수준에 따라 TQQQ 비중을 90% → 65% → 0%로 단계적으로 낮추고, 남는 비중은 금(GLD)·장기채(TLT)·단기채(SHY)로 채우는 일간 리밸런싱 전략입니다. 변동성이 낮은 상승장에서는 레버리지를 최대로 쓰고, 스트레스 구간에서는 방어 자산으로 이동합니다.</p>
+    <div class="status">
+      <span class="chip pass">Stage 1 PASS</span>
+      <span class="chip pass">Stage 2 Precheck PASS</span>
+      <span class="chip fail">Lockbox FAIL · F7</span>
+      <span class="chip">시도 1회 · evaluator v1.4</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="head"><h2>입력 지표</h2><small>매일 종가 기준</small></div>
+    <dl class="inputs">
+      <div><dt>QQQ &gt; MA200 × 1.01</dt><dd>나스닥 장기 추세 필터. 200일 이동평균보다 1% 이상 위에 있어야 레버리지 진입.</dd></div>
+      <div><dt>VIX</dt><dd>레버리지 단계 결정. 17 미만 / 17~25 / 25 이상.</dd></div>
+      <div><dt>VRP = VIX ÷ (SPY RV20 × 100)</dt><dd>내재변동성 대비 실현변동성. 0.90 이상이면 시장이 아직 공포를 과하게 반영하지 않은 상태로 봄.</dd></div>
+      <div><dt>QQQ RV20 &lt; 27%</dt><dd>QQQ 20일 실현변동성(연율). 27% 이상이면 레버리지 금지.</dd></div>
+      <div><dt>5일 수익률 · IBS</dt><dd>QQQ 5일 수익률 −4.5% 미만 또는 당일 IBS(종가 위치) 0.12 미만이면 과매도로 판단.</dd></div>
+      <div><dt>GLD · TLT &gt; MA60</dt><dd>완충·방어 자산 선택. 60일 이동평균 위에 있는 자산만 담고, 없으면 SHY.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <div class="head"><h2>매매 방법</h2><small>위에서부터 순서대로 판단</small></div>
+    <div class="legend">
+      <span><i style="background:var(--c-lev)"></i>TQQQ (없으면 QLD → QQQ)</span>
+      <span><i style="background:var(--c-gld)"></i>GLD</span>
+      <span><i style="background:var(--c-tlt)"></i>TLT</span>
+      <span><i style="background:var(--c-shy)"></i>SHY</span>
+    </div>
+    <ol class="steps">
+      <li class="step">
+        <span class="step-no">01</span>
+        <div>
+          <h3>평온한 상승장 · 공격</h3>
+          <p class="cond"><b>조건</b> 추세 필터 통과 (QQQ &gt; MA200×1.01, VRP ≥ 0.90, QQQ RV20 &lt; 27%) 이고 <b>VIX &lt; 17</b></p>
+          <div class="alloc">
+            <div class="row"><span class="row-label">GLD 상승추세</span><div class="bar"><span class="seg lev" style="width:90%">TQQQ 90</span><span class="seg gld" style="width:5%">5</span></div></div>
+            <div class="row"><span class="row-label">그 외</span><div class="bar"><span class="seg lev" style="width:90%">TQQQ 90</span><span class="seg shy" style="width:5%">5</span></div></div>
+          </div>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step-no">02</span>
+        <div>
+          <h3>보통 변동성 · 감속</h3>
+          <p class="cond"><b>조건</b> 추세 필터 통과 이고 <b>17 ≤ VIX &lt; 25</b>. 남는 30%는 상승추세인 완충 자산으로.</p>
+          <div class="alloc">
+            <div class="row"><span class="row-label">GLD·TLT 모두 상승</span><div class="bar"><span class="seg lev" style="width:65%">TQQQ 65</span><span class="seg gld" style="width:15%">GLD 15</span><span class="seg tlt" style="width:15%">TLT 15</span></div></div>
+            <div class="row"><span class="row-label">GLD만 상승</span><div class="bar"><span class="seg lev" style="width:65%">TQQQ 65</span><span class="seg gld" style="width:30%">GLD 30</span></div></div>
+            <div class="row"><span class="row-label">TLT만 상승</span><div class="bar"><span class="seg lev" style="width:65%">TQQQ 65</span><span class="seg tlt" style="width:30%">TLT 30</span></div></div>
+            <div class="row"><span class="row-label">둘 다 하락</span><div class="bar"><span class="seg lev" style="width:65%">TQQQ 65</span><span class="seg shy" style="width:30%">SHY 30</span></div></div>
+          </div>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step-no">03</span>
+        <div>
+          <h3>과매도 반등 · 단기 진입</h3>
+          <p class="cond"><b>조건</b> 01·02에 해당하지 않고, <b>VRP ≥ 0.92</b> 이면서 QQQ 5일 수익률 &lt; −4.5% 또는 IBS &lt; 0.12</p>
+          <div class="alloc">
+            <div class="row"><span class="row-label">반등 포지션</span><div class="bar"><span class="seg lev" style="width:70%">TQQQ 70</span><span class="seg shy" style="width:25%">SHY 25</span></div></div>
+          </div>
+        </div>
+      </li>
+      <li class="step">
+        <span class="step-no">04</span>
+        <div>
+          <h3>스트레스 · 방어</h3>
+          <p class="cond"><b>조건</b> 위 어느 것에도 해당하지 않을 때 (VIX ≥ 25, 추세 이탈, 고변동성 등). 레버리지 0%.</p>
+          <div class="alloc">
+            <div class="row"><span class="row-label">GLD·TLT 모두 상승</span><div class="bar"><span class="seg gld" style="width:45%">GLD 45</span><span class="seg tlt" style="width:35%">TLT 35</span><span class="seg shy" style="width:15%">SHY 15</span></div></div>
+            <div class="row"><span class="row-label">GLD만 상승</span><div class="bar"><span class="seg gld" style="width:65%">GLD 65</span><span class="seg shy" style="width:30%">SHY 30</span></div></div>
+            <div class="row"><span class="row-label">TLT만 상승</span><div class="bar"><span class="seg tlt" style="width:55%">TLT 55</span><span class="seg shy" style="width:40%">SHY 40</span></div></div>
+            <div class="row"><span class="row-label">둘 다 하락</span><div class="bar"><span class="seg shy" style="width:95%">SHY 95</span></div></div>
+          </div>
+        </div>
+      </li>
+    </ol>
+    <p class="note">모든 국면에서 비중 합계는 95%이고 나머지 5%는 현금입니다. 매일 신호를 다시 계산해 목표 비중으로 맞추며, 연 약 280회 거래가 발생합니다.</p>
+  </section>
+
+  <section>
+    <div class="head"><h2>검증 결과</h2><small>Track 1 · evaluator v1.4</small></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>지표</th><th>Stage 1 (학습 구간)</th><th>Lockbox (봉인 구간)</th><th>기준</th></tr></thead>
+        <tbody>
+          <tr><td>CAGR</td><td class="num">27.2%</td><td class="num">30.3% <span class="ok">✓</span></td><td class="gate">≥ 25%</td></tr>
+          <tr><td>MDD</td><td class="num">−38.5%</td><td class="num">−21.3% <span class="ok">✓</span></td><td class="gate">≥ −45%</td></tr>
+          <tr><td>Calmar</td><td class="num">0.71</td><td class="num">1.43 <span class="ok">✓</span></td><td class="gate">≥ 0.65</td></tr>
+          <tr><td>Excess Sharpe</td><td class="num">0.78</td><td class="num">0.88 <span class="ok">✓</span></td><td class="gate">≥ 0.75</td></tr>
+          <tr><td>t-stat</td><td class="num">—</td><td class="num">1.25 <span class="ng">✗</span></td><td class="gate">≥ 2.0</td></tr>
+          <tr><td>Sortino</td><td class="num">—</td><td class="num">1.37</td><td class="gate"></td></tr>
+          <tr><td>월평균 수익률</td><td class="num">2.03%</td><td class="num">2.23%</td><td class="gate"></td></tr>
+          <tr><td>총 거래 수</td><td class="num">—</td><td class="num">562 (24개월)</td><td class="gate"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Lockbox는 2008-04-02 ~ 2009-03-31(금융위기 하락장)과 2020-04-06 ~ 2021-04-06(코로나 이후 상승장) 두 구간, 총 24개월입니다. 수익·낙폭 기준은 모두 넘었지만 표본이 24개월뿐이라 t-stat 1.25로 유의성 기준 2.0에 못 미쳐 F7 판정을 받았습니다. 57번의 선행 시도를 반영한 DSR 확률도 0.16으로 낮습니다.</p>
+  </section>
+
+  <section>
+    <div class="head"><h2>기록</h2><small>2026-12-15 (UTC)</small></div>
+    <ol class="log">
+      <li>
+        <time>23:34</time>
+        <strong>Stage 1 평가 · PASS</strong>
+        <p>첫 시도에서 통과. CAGR 27.2%, MDD −38.5%, Calmar 0.71, Excess Sharpe 0.78. 같은 배치에서 H-026~H-028도 함께 통과.</p>
+      </li>
+      <li>
+        <time>23:36</time>
+        <strong>Stage 1 재평가 · PASS</strong>
+        <p>동일 결과 재현 (net Sharpe 0.7807, rank score 0.3692).</p>
+      </li>
+      <li>
+        <time>—</time>
+        <strong>Stage 2 Precheck · PASS</strong>
+        <p>체결 비용을 2틱으로 높여도 전체 기간 누적 +5,884%를 유지.</p>
+      </li>
+      <li class="bad">
+        <time>23:37</time>
+        <strong>Lockbox 평가 · FAIL (F7_LOCKBOX_FAIL)</strong>
+        <p>봉인 구간에서 CAGR 30.3%, MDD −21.3%로 수익과 방어 모두 양호했으나 t-stat 미달. 같은 배치의 4개 후보(H-026~H-029) 모두 Lockbox에서 F7로 탈락했고, 그중 H-029의 rank score가 0.786으로 가장 높았음.</p>
+      </li>
+    </ol>
+  </section>
+
+  <footer><span>© 2026 YUNSEO326</span><span>리서치 기록 · 실주문 미연결</span></footer>
+</div>
+</body>
+</html>
